@@ -47,10 +47,12 @@ compile_translations_and_fonts() {
 
   ss_translations_repo="./src/seedsigner/resources/seedsigner-translations"
 
-  # install depedencies for babel and fonttools(pyftsubset)
-  pip install babel || exit
-  pip install fonttools || exit
-  pip install -e . || exit
+  # install pinned, hash-locked dependencies: babel + setuptools come from the
+  # app repo's own l10n requirements; fonttools (pyftsubset) is a build-only
+  # addition pinned in this repo (see requirements-l10n-build.txt).
+  # --require-hashes fails the build if either file regresses to unhashed pins.
+  pip install --require-hashes -r l10n/requirements-l10n.txt || exit
+  pip install --require-hashes -r "${cur_dir}/requirements-l10n-build.txt" || exit
 
   # remove any existing binary mo files if they exist
   rm -rf ${ss_translations_repo}/l10n/**/**/*.mo
@@ -118,7 +120,9 @@ write_version_json() {
 
   # PYTHONPATH=src is enough; write_versionfile.py's imports are stdlib-only.
   export SEEDSIGNER_OS_BUILDER=1
-  (cd "${app_dir}" && PYTHONPATH=src python3 tools/write_versionfile.py) || exit
+  # -B (PYTHONDONTWRITEBYTECODE) is required for reproducible builds. Without it CPython
+  # caches that import chain as timestamp-invalidated __pycache__/*.pyc 
+  (cd "${app_dir}" && PYTHONPATH=src python3 -B tools/write_versionfile.py) || exit
 }
 
 download_app_repo() {
@@ -154,7 +158,11 @@ delete_unnecessary_files() {
   rm -rf ${rootfs_overlay}/opt/enclosures
   rm -rf ${rootfs_overlay}/opt/l10n
   rm -rf ${rootfs_overlay}/opt/seedsigner-screenshots
+  rm -rf ${rootfs_overlay}/opt/src/seedsigner.egg-info
   rm -rf ${rootfs_overlay}/opt/src/seedsigner/resources/seedsigner-translations/.git*
+  rm -rf ${rootfs_overlay}/opt/src/seedsigner/resources/seedsigner-translations/.tx
+  rm -rf ${rootfs_overlay}/opt/src/seedsigner/resources/seedsigner-translations/docs
+  rm -rf ${rootfs_overlay}/opt/src/seedsigner/resources/seedsigner-translations/tools
   rm -rf ${rootfs_overlay}/opt/tests
   rm -rf ${rootfs_overlay}/opt/tools
   # files
@@ -166,6 +174,7 @@ delete_unnecessary_files() {
   rm -rf ${rootfs_overlay}/opt/README.md
   rm -rf ${rootfs_overlay}/opt/requirements-raspi.txt
   rm -rf ${rootfs_overlay}/opt/requirements.txt
+  rm -rf ${rootfs_overlay}/opt/SECURITY.md
   rm -rf ${rootfs_overlay}/opt/seedsigner_pubkey.gpg
   rm -rf ${rootfs_overlay}/opt/setup.*
 
