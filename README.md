@@ -12,7 +12,8 @@ The app is built from
 release images, build scripts and verifiers are in
 [custos-os](https://github.com/xmrstreetstore/custos-os).
 
-> **Status: v0.1, beta.** Only the **pi0** target (Raspberry Pi Zero v1.3) is built
+> **Status: beta, not independently audited.** The current version is on the
+> [releases page](https://github.com/xmrstreetstore/custos-os/releases/latest). Only the **pi0** target (Raspberry Pi Zero v1.3) is built
 > and tested. The other boards received the SEC1210 configuration but have not been
 > built or run.
 
